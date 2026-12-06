@@ -60,7 +60,16 @@ func Extract(r *Result, selector, exclude string) (*Extracted, error) {
 	title := Title(doc)
 	if len(sels) == 1 && sels[0] == PriceSelector {
 		p := product.Parse(string(r.Body), r.FinalURL)
-		if p == nil || p.Price == "" {
+		if p == nil {
+			p = &product.Product{}
+		}
+		if p.Price == "" {
+			p.Price, p.Currency = shopPrice(doc)
+			if p.Availability == "" {
+				p.Availability = product.Availability(strings.TrimSpace(doc.Find("#availability").First().Text()))
+			}
+		}
+		if p.Price == "" {
 			return nil, errors.New("the page shows no price a shop publishes for robots (pick the price on the page instead)")
 		}
 		out := []string{"Price: " + strings.TrimSpace(p.Price+" "+p.Currency)}
@@ -100,6 +109,29 @@ func Extract(r *Result, selector, exclude string) (*Extracted, error) {
 		}
 	}
 	return &Extracted{Text: Clean(strings.Join(parts, "\n")), Title: title, Kind: kind}, nil
+}
+
+// shopPrice reads the price big shops show on the page but do not publish
+// for robots (Amazon: its price box and the price it keeps for the basket).
+func shopPrice(doc *goquery.Document) (price, cur string) {
+	if v, ok := doc.Find("#twister-plus-price-data-price").First().Attr("value"); ok {
+		if p := product.NormalizePrice(v); p != "" && product.ToMinor(p, 2) > 0 {
+			unit, _ := doc.Find("#twister-plus-price-data-price-unit").First().Attr("value")
+			return p, product.CurrencyFromSymbol(unit)
+		}
+	}
+	for _, sel := range []string{
+		"#corePrice_feature_div .a-offscreen", "#corePriceDisplay_desktop_feature_div .a-offscreen",
+		"#corePrice_desktop .a-offscreen", "#apex_desktop .a-price .a-offscreen",
+		"#price_inside_buybox", "#priceblock_ourprice", "#priceblock_dealprice",
+	} {
+		if t := strings.TrimSpace(doc.Find(sel).First().Text()); t != "" {
+			if p, c := product.PriceInText(t); p != "" {
+				return p, c
+			}
+		}
+	}
+	return "", ""
 }
 
 func compile(s string) (goquery.Matcher, error) {

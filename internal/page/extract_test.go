@@ -80,3 +80,20 @@ func TestJSONPathAndPretty(t *testing.T) {
 		t.Fatalf("keys not sorted: %q", whole.Text)
 	}
 }
+
+// Amazon publishes no price for robots: "@price" reads its price box instead.
+func TestPriceFromShopPriceBox(t *testing.T) {
+	for _, c := range []struct{ html, want string }{
+		{`<html><head><title>X</title></head><body><input type="hidden" id="twister-plus-price-data-price" value="115.99"><input type="hidden" id="twister-plus-price-data-price-unit" value="$">
+<div id="availability"><span> In Stock </span></div></body></html>`, "Price: 115.99 USD\nAvailability: in stock"},
+		{`<html><body><div id="corePrice_feature_div"><span class="a-price"><span class="a-offscreen">£333.00</span><span aria-hidden="true">£333<span>.</span>00</span></span></div></body></html>`, "Price: 333.00 GBP"},
+	} {
+		ext, err := Extract(&Result{Body: []byte(c.html), ContentType: "text/html"}, PriceSelector, "")
+		if err != nil || ext.Text != c.want {
+			t.Errorf("got %v %v, want %q", ext, err, c.want)
+		}
+	}
+	if _, err := Extract(&Result{Body: []byte(`<html><body><p>See All Buying Options</p></body></html>`), ContentType: "text/html"}, PriceSelector, ""); err == nil {
+		t.Error("a page with no price read as one")
+	}
+}
