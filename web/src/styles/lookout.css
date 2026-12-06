@@ -16,7 +16,7 @@
 .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
 input.num { width: 90px; text-align: right; }
 .spinner.sm { width: 12px; height: 12px; }
-.badge { gap: 4px; height: 20px; padding: 0 8px; font-weight: 600; }
+.badge { gap: 4px; height: 20px; padding: 0 8px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
 .badge.cat { background: var(--accent-soft); color: var(--accent-ink); }
 .badge.tag::before { content: "#"; opacity: .6; }
 a.badge:hover, .badge.tag:hover { text-decoration: none; color: var(--accent-ink); cursor: pointer; }
