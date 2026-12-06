@@ -69,6 +69,9 @@ func Extract(r *Result, selector, exclude string) (*Extracted, error) {
 				p.Availability = product.Availability(strings.TrimSpace(doc.Find("#availability").First().Text()))
 			}
 		}
+		if p.Price == "" && RobotCheck(r) {
+			return nil, errors.New("the shop showed a robot check instead of the page this time (the next check usually gets through)")
+		}
 		if p.Price == "" {
 			return nil, errors.New("the page shows no price a shop publishes for robots (pick the price on the page instead)")
 		}
@@ -109,6 +112,21 @@ func Extract(r *Result, selector, exclude string) (*Extracted, error) {
 		}
 	}
 	return &Extracted{Text: Clean(strings.Join(parts, "\n")), Title: title, Kind: kind}, nil
+}
+
+// RobotCheck reports a shop's "are you a robot?" page instead of the one asked for.
+func RobotCheck(r *Result) bool {
+	u := strings.ToLower(r.FinalURL)
+	if strings.Contains(u, "/checkpoint/") || strings.Contains(u, "validatecaptcha") || strings.Contains(u, "/captcha") {
+		return true
+	}
+	b := strings.ToLower(string(r.Body))
+	for _, w := range []string{"type the characters you see in this image", "enter the characters you see below", "to discuss automated access to amazon data", "are you a robot", "verify you are human"} {
+		if strings.Contains(b, w) {
+			return true
+		}
+	}
+	return false
 }
 
 // shopPrice reads the price big shops show on the page but do not publish

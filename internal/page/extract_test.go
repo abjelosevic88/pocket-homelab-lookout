@@ -97,3 +97,10 @@ func TestPriceFromShopPriceBox(t *testing.T) {
 		t.Error("a page with no price read as one")
 	}
 }
+
+func TestPriceRobotCheck(t *testing.T) {
+	r := &Result{Body: []byte(`<html><body><p>Click the button below to continue shopping</p></body></html>`), ContentType: "text/html", FinalURL: "https://www.amazon.com/checkpoint/continue?token=x"}
+	if _, err := Extract(r, PriceSelector, ""); err == nil || !strings.Contains(err.Error(), "robot check") {
+		t.Fatalf("got %v", err)
+	}
+}
