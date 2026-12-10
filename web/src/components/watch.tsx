@@ -103,7 +103,8 @@ export function AIStatusLine({ st }: { st: AIStatus | null }) {
 
 /** Pocket AI judges what Lookout does by itself (the scheduled checks) only
  *  on the person's Anthropic API key. */
-export const AI_KEY_TEXT = 'Judging page changes as they happen needs an Anthropic API key in Pocket AI.'
+export const AI_KEY_TEXT = 'Judging page changes as they happen needs an API key (Anthropic, OpenAI or Google) in Pocket AI.'
+export const AI_KEY_TOAST = 'Judging page changes as they happen needs an AI API key in Pocket AI.'
 export function needsAIKey(st: AIStatus | null) { return !!st && st.provider === 'pocket' && st.api_key === false }
 
 /** A short note next to an automatic AI feature, with the way to set up a key. */

@@ -405,7 +405,7 @@ func (s *Server) judge(ctx context.Context, w *store.Watch, st store.Settings, d
 			case noKey:
 				s.noteAIKeyNeeded(ctx, w.UserID, keyErr)
 				if w.AICondition != "" {
-					c.Reason = "judging changes as they happen needs an Anthropic API key in Pocket AI, so this counts"
+					c.Reason = "judging changes as they happen needs an AI API key in Pocket AI, so this counts"
 				}
 			case err != nil:
 				s.log.Debug("ai summary", "watch", w.ID, "err", err)
