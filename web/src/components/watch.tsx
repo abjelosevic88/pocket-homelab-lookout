@@ -101,6 +101,19 @@ export function AIStatusLine({ st }: { st: AIStatus | null }) {
   )
 }
 
+/** Pocket AI judges what Lookout does by itself (the scheduled checks) only
+ *  on the person's Anthropic API key. */
+export const AI_KEY_TEXT = 'Judging page changes as they happen needs an Anthropic API key in Pocket AI.'
+export function needsAIKey(st: AIStatus | null) { return !!st && st.provider === 'pocket' && st.api_key === false }
+
+/** A short note next to an automatic AI feature, with the way to set up a key. */
+export function AIKeyNote({ st }: { st: AIStatus | null }) {
+  if (!needsAIKey(st)) return null
+  return (
+    <div className="callout info"><Icon name="info" size={15} /><div>{AI_KEY_TEXT}{st?.setup_url && <> <a href={st.setup_url} target="_blank" rel="noreferrer">Set it up →</a></>}</div></div>
+  )
+}
+
 /** The words for a fetch mode. */
 export const FETCH_LABEL: Record<string, string> = { auto: 'Automatic', fast: 'Fast (no JavaScript)', browser: 'Browser (JavaScript)' }
 export const NOTIFY_LABEL: Record<string, string> = { now: 'Right away', digest: 'In the daily summary', off: 'Never (just keep the history)' }

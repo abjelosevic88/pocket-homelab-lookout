@@ -12,7 +12,7 @@ import { Icon } from './icons'
 import { useShell } from './Layout'
 import { Select } from './Select'
 import { Field, Segmented, Spinner, Switch, errMsg, useDebounce } from './ui'
-import { AIStatusLine, FETCH_LABEL, NOTIFY_LABEL, NOTIFY_ON_LABEL, SiteIcon, useAIStatus } from './watch'
+import { AIKeyNote, AIStatusLine, FETCH_LABEL, NOTIFY_LABEL, NOTIFY_ON_LABEL, SiteIcon, useAIStatus } from './watch'
 
 export type Choice = 'page' | 'part' | 'price' | 'json'
 
@@ -310,6 +310,7 @@ export function WhenToTell({ form, onChange, watchId, hasChanges }: { form: Watc
       <Field label="AI condition" group help={ai && !ai.ready ? 'Until an AI is connected, every change counts.' : 'Say in your own words when a change matters. The AI reads each change and decides.'}>
         <textarea rows={2} value={form.ai_condition || ''} onChange={e => onChange({ ai_condition: e.target.value })} placeholder="Only if a 2-bedroom under 800 KM shows up" />
         <AIStatusLine st={ai} />
+        {(form.ai_condition || '').trim() !== '' && <AIKeyNote st={ai} />}
         {watchId && hasChanges && <TryAI watchId={watchId} condition={form.ai_condition || ''} ready={!!ai?.ready} />}
       </Field>
       <Field label="Tags" group help="Comma separated. Tags group your watches in the sidebar.">

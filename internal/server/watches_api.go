@@ -278,7 +278,8 @@ func (s *Server) handleCheckNow(w http.ResponseWriter, r *http.Request) {
 	if fresh, err := s.store.GetWatch(ctx, uid, wa.ID); err == nil {
 		wa = fresh
 	}
-	out := s.checkWatch(context.WithoutCancel(ctx), wa)
+	// pressed by the person; another app asking may be doing it by itself
+	out := s.checkWatch(context.WithoutCancel(ctx), wa, linkApp(ctx) != "")
 	fresh, _ := s.store.GetWatch(ctx, uid, wa.ID)
 	writeJSON(w, http.StatusOK, map[string]any{"outcome": out, "watch": fresh})
 }

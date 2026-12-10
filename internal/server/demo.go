@@ -200,7 +200,7 @@ func (s *Server) seedDemo(ctx context.Context, uid int64) error {
 			if k > 0 {
 				a := page.Prepare(prevText, ignore, w.NoiseFilter)
 				diff, added, removed := page.Diff(a, b, 2)
-				c := s.judge(ctx, cur, store.Settings{}, diff, added, removed)
+				c := s.judge(ctx, cur, store.Settings{}, diff, added, removed, false)
 				if stt.summary != "" {
 					c.Summary, c.SummaryBy = stt.summary, "ai"
 				}

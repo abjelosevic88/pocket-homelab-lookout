@@ -56,7 +56,7 @@ export interface Dashboard {
 
 export interface ImportResult { from: string; added: number; skipped: number; notes: string[] }
 
-export interface AIStatus { ready: boolean; provider: '' | 'pocket' | 'openai'; detail: string }
+export interface AIStatus { ready: boolean; provider: '' | 'pocket' | 'openai'; detail: string; api_key?: boolean; setup_url?: string }
 
 export interface Settings {
   core_configured: boolean

@@ -106,7 +106,7 @@ func (s *Server) dispatch(ctx context.Context, sem chan struct{}) {
 			if err != nil || fresh.Paused || fresh.NextCheckAt == "" || fresh.NextCheckAt > store.Now() {
 				return
 			}
-			s.checkWatch(ctx, fresh)
+			s.checkWatch(ctx, fresh, true)
 		}(w.ID, w.UserID)
 	}
 }
@@ -235,7 +235,10 @@ func (s *Server) retryIn(w *store.Watch, errCount int) time.Duration {
 
 // checkWatch reads a watch's page, compares it with the last snapshot and
 // records what it found; a change that counts is told the way the watch says.
-func (s *Server) checkWatch(ctx context.Context, w *store.Watch) outcome {
+// checkWatch reads a watch's page now. auto: nobody pressed anything (the
+// scheduler, or another app asking), so Pocket AI judges the change only on
+// the person's Anthropic API key.
+func (s *Server) checkWatch(ctx context.Context, w *store.Watch, auto bool) outcome {
 	checksRun.Add(1)
 	st, _ := s.store.GetSettings(ctx, w.UserID)
 	s.politeWait(ctx, w.Host)
@@ -295,7 +298,7 @@ func (s *Server) checkWatch(ctx context.Context, w *store.Watch) outcome {
 		diff, added, removed := page.Diff(before, cur, 2)
 		rec.Body, rec.Hash = rr.ext.Text, cur.Hash()
 		if added+removed > 0 {
-			c := s.judge(ctx, w, st, diff, added, removed)
+			c := s.judge(ctx, w, st, diff, added, removed, auto)
 			if shotPath != "" && prev.ShotPath != "" {
 				a, err1 := os.ReadFile(s.filePath(prev.ShotPath))
 				b := rr.res.Shot
@@ -349,8 +352,10 @@ func (s *Server) checkWatch(ctx context.Context, w *store.Watch) outcome {
 }
 
 // judge decides whether a change counts (the watch's "only when" rules and
-// its AI condition) and writes its summary.
-func (s *Server) judge(ctx context.Context, w *store.Watch, st store.Settings, diff []page.Line, added, removed int) *store.Change {
+// its AI condition) and writes its summary. auto: see checkWatch; when
+// Pocket AI wants an API key for that, the change is told without AI, as
+// when no AI is connected.
+func (s *Server) judge(ctx context.Context, w *store.Watch, st store.Settings, diff []page.Line, added, removed int, auto bool) *store.Change {
 	c := &store.Change{Added: added, Removed: removed, Matched: true, SummaryBy: "auto"}
 	for _, l := range diff {
 		c.Diff = append(c.Diff, store.DiffLine{Op: l.Op, Text: l.Text})
@@ -389,16 +394,28 @@ func (s *Server) judge(ctx context.Context, w *store.Watch, st store.Settings, d
 	wantAI := c.Matched && (strings.TrimSpace(w.AICondition) != "" || st.AISummaries)
 	if wantAI {
 		if cl, _, why := s.aiFor(ctx, w.UserID, st); cl != nil {
+			if auto {
+				cl = cl.Background()
+			}
 			actx, cancel := context.WithTimeout(ctx, 90*time.Second)
 			v, err := s.aiJudge(actx, cl, w, addedLines, removedLines)
 			cancel()
+			keyErr, noKey := core.IsAPIKeyRequired(err)
 			switch {
+			case noKey:
+				s.noteAIKeyNeeded(ctx, w.UserID, keyErr)
+				if w.AICondition != "" {
+					c.Reason = "judging changes as they happen needs an Anthropic API key in Pocket AI, so this counts"
+				}
 			case err != nil:
 				s.log.Debug("ai summary", "watch", w.ID, "err", err)
 				if w.AICondition != "" {
 					c.Reason = "the AI did not answer, so this counts (" + oneLine(err.Error(), 80) + ")"
 				}
 			default:
+				if auto {
+					s.clearAIKeyNotice(ctx, w.UserID)
+				}
 				if v.Summary != "" {
 					c.Summary, c.SummaryBy = oneLine(v.Summary, 220), "ai"
 				}

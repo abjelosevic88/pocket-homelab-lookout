@@ -120,9 +120,15 @@ func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
 
 func (s *Server) handleAIStatus(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	st, _ := s.store.GetSettings(ctx, actorID(ctx))
-	cl, used, why := s.aiFor(ctx, actorID(ctx), st)
-	writeJSON(w, http.StatusOK, map[string]any{"ready": cl != nil, "provider": used, "detail": why})
+	uid := actorID(ctx)
+	st, _ := s.store.GetSettings(ctx, uid)
+	cl, used, why := s.aiFor(ctx, uid, st)
+	out := map[string]any{"ready": cl != nil, "provider": used, "detail": why, "api_key": true, "setup_url": ""}
+	if cl != nil && used == "pocket" {
+		need, setup := s.aiKeyNeeded(ctx, uid, cl)
+		out["api_key"], out["setup_url"] = !need, setup
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) handleAIModels(w http.ResponseWriter, r *http.Request) {

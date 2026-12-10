@@ -10,7 +10,7 @@ import { Icon } from '../components/icons'
 import { Select } from '../components/Select'
 import { ShortcutsSheet } from '../components/ShortcutsSheet'
 import { PocketModelSelect } from '../components/PocketModelSelect'
-import { AIStatusLine, FETCH_LABEL, NOTIFY_LABEL, useAIStatus } from '../components/watch'
+import { AIKeyNote, AIStatusLine, AI_KEY_TEXT, FETCH_LABEL, NOTIFY_LABEL, needsAIKey, useAIStatus } from '../components/watch'
 
 type TabId = 'general' | 'notifications' | 'ai' | 'profile' | 'people' | 'tokens' | 'data' | 'about'
 
@@ -204,6 +204,7 @@ function Notifications() {
 function AISettings() {
   const { f, setF, save, busy } = useSettingsForm()
   const { run, status } = useTester()
+  const { toast } = useToast()
   const ai = useAIStatus()
   if (!f) return <Loading />
   const coreOn = f.core_configured && f.core_registered !== false
@@ -213,7 +214,11 @@ function AISettings() {
     <div className="stack loose">
       <Section title="What the AI does" icon="sparkles" sub="For every change that counts, the AI reads the lines that came and went and writes one plain sentence (“Price dropped from 169 to 149 KM”). A watch with an AI condition asks it whether the change matches; only then you hear about it. Only the changed lines, the page's name and address go to the AI you pick.">
         <AIStatusLine st={ai} />
-        <SettingRow title="Summaries" help="Off: summaries are made without AI (“New: …”, “3 lines gone”). Conditions still use the AI."><Switch checked={f.ai_summaries} onChange={v => setF({ ...f, ai_summaries: v })} label="Write summaries with AI" /></SettingRow>
+        <SettingRow title="Summaries" help="Off: summaries are made without AI (“New: …”, “3 lines gone”). Conditions still use the AI."><Switch checked={f.ai_summaries} onChange={v => {
+          setF({ ...f, ai_summaries: v })
+          if (v && needsAIKey(ai)) toast(AI_KEY_TEXT, 'ok', ai?.setup_url ? { label: 'Set it up', run: () => { window.open(ai.setup_url, '_blank', 'noopener') } } : undefined)
+        }} label="Write summaries with AI" /></SettingRow>
+        <AIKeyNote st={ai} />
       </Section>
       <Section title="AI" icon="sparkles">
         <div className="grid" style={{ gap: 12 }}>
